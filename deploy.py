@@ -2,49 +2,55 @@ import streamlit as st
 import joblib
 from pathlib import Path
 
-# -----------------------
-# Page config
-# -----------------------
+# ---------------------------------
+# Page Settings
+# ---------------------------------
 st.set_page_config(
-    page_title="Nepali News Classifier",
-    page_icon="📰",
+    page_title="Nepali News Category Detector",
+    page_icon="🗞️",
     layout="centered"
 )
 
-st.title("📰 Nepali News Classifier")
+st.markdown("## 🗞️ Nepali News Category Detector")
+st.caption("AI-based classification of Nepali news articles")
 
-BASE_DIR = Path("__file__").parent
-PIPE_PATH = BASE_DIR / "nepali_news_classifier.joblib"
-LE_PATH   = BASE_DIR / "nepali_news_label_encoder.joblib"
+# ---------------------------------
+# Load Model & Encoder
+# ---------------------------------
+BASE_DIR = Path(__file__).resolve().parent
 
-@st.cache_resource
-def load_artifacts():
-    pipe = joblib.load(PIPE_PATH)
-    le = joblib.load(LE_PATH)
-    return pipe, le
+MODEL_PATH = BASE_DIR / "nepali_news_classifier.joblib"
+ENCODER_PATH = BASE_DIR / "nepali_news_label_encoder.joblib"
 
-pipe, le = load_artifacts()
+@st.cache_resource(show_spinner=True)
+def load_model():
+    model = joblib.load(MODEL_PATH)
+    encoder = joblib.load(ENCODER_PATH)
+    return model, encoder
 
-# -----------------------
-# Input
-# -----------------------
-text = st.text_area(
-    "News text (Nepali)",
-    height=220,
-    placeholder="यहाँ नेपाली समाचार लेख्नुहोस्..."
+model, encoder = load_model()
+
+# ---------------------------------
+# User Input
+# ---------------------------------
+news_input = st.text_area(
+    "✍️ Enter Nepali News Text",
+    placeholder="यहाँ नेपाली समाचार टाइप गर्नुहोस्...",
+    height=200
 )
 
-# -----------------------
-# Predict
-# -----------------------
-if st.button("🔍 Classify", type="primary", use_container_width=True):
-    if not text.strip():
-        st.warning("Please enter some text.")
+# ---------------------------------
+# Prediction
+# ---------------------------------
+if st.button("📌 Classify News", use_container_width=True):
+
+    if news_input.strip() == "":
+        st.warning("⚠️ कृपया समाचार पाठ प्रविष्ट गर्नुहोस्।")
+
     else:
-        # numeric prediction
-        pred_num = pipe.predict([text])[0]
+        pred_encoded = model.predict([news_input])[0]
+        pred_label = encoder.inverse_transform([pred_encoded])[0]
 
-        # decode to label
-        pred_label = le.inverse_transform([pred_num])[0]
+        st.success(f"📂 Predicted Category: **{pred_label}**")
 
-        st.success(f"🧾 Category: **{pred_label}**")
+        st.info("This result is generated using a trained machine learning model.")
